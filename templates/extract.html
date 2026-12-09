@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Extract EGG Features</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<link rel="stylesheet"
+href="{{ url_for('static', filename='dashboard.css') }}">
+
+</head>
+
+<body>
+
+<header>
+
+<div class="logo">
+
+🏥 EGG Monitoring System
+
+</div>
+
+<div>
+
+Feature Extraction Module
+
+</div>
+
+</header>
+
+<div class="container">
+
+<div class="extract-card">
+
+<div class="extract-icon">
+
+📊
+
+</div>
+
+<h1>
+
+Extract EGG Features
+
+</h1>
+
+<p>
+
+Upload the <b>Processed EGG CSV</b> generated after recording.<br>
+
+The system will automatically calculate time-domain, frequency-domain and statistical features.
+
+</p>
+
+<form
+action="{{ url_for('run_feature') }}"
+method="POST"
+enctype="multipart/form-data">
+
+<label class="upload-box">
+
+<input
+type="file"
+name="csvfile"
+accept=".csv"
+required>
+
+<div class="upload-content">
+
+<div class="upload-icon">
+
+📁
+
+</div>
+
+<h2>
+
+Choose Processed CSV
+
+</h2>
+
+<p>
+
+Click here or drag & drop your file
+
+</p>
+
+</div>
+
+</label>
+
+<br>
+
+<button class="extract-btn">
+
+⚡ Extract Features
+
+</button>
+
+</form>
+
+<br>
+
+<a href="{{ url_for('home') }}">
+
+<button class="home-btn">
+
+🏠 Back to Home
+
+</button>
+
+</a>
+
+</div>
+
+</div>
+
+</body>
+
+</html>

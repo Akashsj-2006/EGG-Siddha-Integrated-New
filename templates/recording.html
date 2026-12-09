@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EGG Recording Dashboard</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
+
+<style>
+.wave-card {
+    background: #fff;
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 5px 20px rgba(0,0,0,.08);
+}
+
+#eggWave {
+    width: 100%;
+    height: 300px;
+    border: 1px solid #d8e0ea;
+    border-radius: 10px;
+    background: #fbfdff;
+}
+
+.start-btn,
+.stop-btn,
+.connect-btn {
+    border: 0;
+    padding: 14px 24px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    margin-right: 10px;
+}
+
+.start-btn {
+    background: #1f73c9;
+    color: #fff;
+}
+
+.connect-btn {
+    background: #168a55;
+    color: #fff;
+}
+
+.stop-btn {
+    background: #df2e2e;
+    color: #fff;
+    width: 100%;
+    margin-top: 14px;
+}
+
+button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.mode-note {
+    background: #eef6ff;
+    padding: 12px 16px;
+    border-radius: 8px;
+    margin: 12px 0 20px;
+}
+
+.sensor-note {
+    background: #fff8df;
+    padding: 12px 16px;
+    border-radius: 8px;
+    margin: 12px 0 20px;
+}
+
+.status {
+    font-weight: 500;
+    margin: 14px 0;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">🏥 EGG Monitoring System</div>
+    <div>Live Recording Dashboard</div>
+</header>
+
+<div class="container">
+
+<div class="wave-card">
+
+<h2>Online EGG Signal</h2>
+
+<div class="mode-note">
+    <b>Acquisition mode:</b>
+    Physical EGG sensor via browser serial connection
+    · Sampling rate: <b>200 Hz</b>
+</div>
+
+<div class="sensor-note">
+    <b>Sensor required:</b>
+    No simulated data is generated.
+    Connect the EGG acquisition device to this computer before starting a recording.
+</div>
+
+<canvas id="eggWave"></canvas>
+
+<p id="statusText" class="status">
+    Sensor not connected. Click <b>CONNECT SENSOR</b> to select the serial device.
+</p>
+
+<p>
+    <b>Samples collected:</b>
+    <span id="samples">0</span>
+
+    &nbsp; | &nbsp;
+
+    <b>Time:</b>
+    <span id="time">00:00</span>
+
+    &nbsp; | &nbsp;
+
+    <b>Recording:</b>
+    Manual stop
+</p>
+
+<button
+    id="connectBtn"
+    class="connect-btn"
+    onclick="connectSensor()">
+    CONNECT SENSOR
+</button>
+
+<button
+    id="startBtn"
+    class="start-btn"
+    onclick="startRecording()"
+    disabled>
+    ▶ START RECORDING
+</button>
+
+<button
+    id="stopBtn"
+    class="stop-btn"
+    onclick="stopRecording()"
+    disabled>
+    ■ STOP RECORDING
+</button>
+
+</div>
+</div>
+
+<script>
+
+const patientId = {{ patient_id|tojson }};
+const saveRecordingUrl = {{ url_for('save_recording')|tojson }};
+const resultsUrl = {{ url_for('results')|tojson }};
+
+const SAMPLE_RATE = 200;
+const BAUD_RATE = 115200;
+
+const canvas = document.getElementById('eggWave');
+const ctx = canvas.getContext('2d');
+
+let port = null;
+let reader = null;
+
+let keepReading = false;
+let recording = false;
+
+let samples = [];
+
+let startMs = 0;
+
+let animationId = null;
+
+let readBuffer = '';
+
+let firstSampleMs = null;
+
+
+/* =========================================================
+   CANVAS
+   ========================================================= */
+
+function resizeCanvas() {
+
+    const ratio = window.devicePixelRatio || 1;
+
+    const rect = canvas.getBoundingClientRect();
+
+    canvas.width = rect.width * ratio;
+    canvas.height = rect.height * ratio;
+
+    ctx.setTransform(
+        ratio,
+        0,
+        0,
+        ratio,
+        0,
+        0
+    );
+
+    draw();
+}
+
+
+window.addEventListener(
+    'resize',
+    resizeCanvas
+);
+
+resizeCanvas();
+
+
+/* =========================================================
+   DRAW EGG SIGNAL
+   ========================================================= */
+
+function draw() {
+
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+
+    ctx.clearRect(
+        0,
+        0,
+        w,
+        h
+    );
+
+    const visible = Math.min(
+        samples.length,
+        1000
+    );
+
+    if (!visible) {
+        return;
+    }
+
+    const start = Math.max(
+        0,
+        samples.length - visible
+    );
+
+    const values = samples
+        .slice(start)
+        .map(s => s.voltage);
+
+    let min = Math.min(...values);
+    let max = Math.max(...values);
+
+    if (max === min) {
+
+        max += 1;
+        min -= 1;
+    }
+
+    const pad = (max - min) * 0.08;
+
+    min -= pad;
+    max += pad;
+
+    ctx.beginPath();
+
+    for (
+        let i = 0;
+        i < visible;
+        i++
+    ) {
+
+        const x =
+            i / (visible - 1 || 1) * w;
+
+        const y =
+            h -
+            ((values[i] - min) /
+            (max - min)) * h;
+
+        if (i === 0) {
+
+            ctx.moveTo(x, y);
+
+        } else {
+
+            ctx.lineTo(x, y);
+        }
+    }
+
+    ctx.strokeStyle = '#1769aa';
+
+    ctx.lineWidth = 2;
+
+    ctx.stroke();
+}
+
+
+/* =========================================================
+   STATUS
+   ========================================================= */
+
+function setStatus(text) {
+
+    document.getElementById(
+        'statusText'
+    ).textContent = text;
+}
+
+
+/* =========================================================
+   CONNECT SENSOR
+   ========================================================= */
+
+async function connectSensor() {
+
+    if (!('serial' in navigator)) {
+
+        setStatus(
+            '❌ Web Serial is not supported by this browser. Use a recent Chrome or Edge browser over HTTPS.'
+        );
+
+        return;
+    }
+
+    try {
+
+        port =
+            await navigator.serial.requestPort();
+
+        await port.open({
+            baudRate: BAUD_RATE
+        });
+
+        document.getElementById(
+            'connectBtn'
+        ).disabled = true;
+
+        document.getElementById(
+            'startBtn'
+        ).disabled = false;
+
+        setStatus(
+            '🟢 Sensor connected at 115200 baud. Ready to start recording.'
+        );
+
+        readSerial();
+
+    } catch (err) {
+
+        setStatus(
+            '❌ Sensor connection failed or was cancelled: '
+            + err.message
+        );
+
+        port = null;
+    }
+}
+
+
+/* =========================================================
+   READ SERIAL DATA
+   ========================================================= */
+
+async function readSerial() {
+
+    if (!port || keepReading) {
+        return;
+    }
+
+    keepReading = true;
+
+    const decoder =
+        new TextDecoderStream();
+
+    port.readable
+        .pipeTo(decoder.writable)
+        .catch(() => {});
+
+    reader =
+        decoder.readable.getReader();
+
+    try {
+
+        while (keepReading) {
+
+            const {
+                value,
+                done
+            } = await reader.read();
+
+            if (done) {
+                break;
+            }
+
+            if (!value) {
+                continue;
+            }
+
+            readBuffer += value;
+
+            const lines =
+                readBuffer.split(/\r?\n/);
+
+            readBuffer =
+                lines.pop() || '';
+
+            for (const line of lines) {
+
+                const voltage =
+                    parseFloat(line.trim());
+
+                if (
+                    !Number.isFinite(voltage) ||
+                    !recording
+                ) {
+                    continue;
+                }
+
+                if (firstSampleMs === null) {
+
+                    firstSampleMs =
+                        performance.now();
+                }
+
+                /*
+                 * Time is calculated from the
+                 * number of samples.
+                 *
+                 * 200 samples = 1 second
+                 */
+                const t =
+                    samples.length /
+                    SAMPLE_RATE;
+
+                samples.push({
+                    time: t,
+                    voltage: voltage
+                });
+
+                document.getElementById(
+                    'samples'
+                ).textContent =
+                    samples.length.toLocaleString();
+
+
+                /*
+                 * Calculate elapsed recording time.
+                 *
+                 * There is NO maximum duration.
+                 */
+                const elapsed =
+                    (
+                        performance.now() -
+                        startMs
+                    ) / 1000;
+
+                const sec =
+                    Math.floor(elapsed);
+
+                document.getElementById(
+                    'time'
+                ).textContent =
+                    String(
+                        Math.floor(sec / 60)
+                    ).padStart(2, '0')
+                    +
+                    ':'
+                    +
+                    String(
+                        sec % 60
+                    ).padStart(2, '0');
+
+
+                draw();
+            }
+        }
+
+    } catch (err) {
+
+        if (recording) {
+
+            recording = false;
+
+            setStatus(
+                '❌ Serial connection lost: '
+                + err.message
+            );
+
+            document.getElementById(
+                'startBtn'
+            ).disabled = false;
+
+            document.getElementById(
+                'stopBtn'
+            ).disabled = true;
+        }
+    }
+}
+
+
+/* =========================================================
+   START RECORDING
+   ========================================================= */
+
+async function startRecording() {
+
+    if (!port) {
+
+        setStatus(
+            '❌ Connect the EGG sensor before starting recording.'
+        );
+
+        return;
+    }
+
+    samples = [];
+
+    readBuffer = '';
+
+    firstSampleMs = null;
+
+    startMs =
+        performance.now();
+
+    recording = true;
+
+    document.getElementById(
+        'startBtn'
+    ).disabled = true;
+
+    document.getElementById(
+        'stopBtn'
+    ).disabled = false;
+
+    document.getElementById(
+        'samples'
+    ).textContent = '0';
+
+    document.getElementById(
+        'time'
+    ).textContent = '00:00';
+
+    setStatus(
+        '🟢 Recording real sensor data...'
+    );
+
+    draw();
+
+    animationId =
+        requestAnimationFrame(drawLoop);
+
+
+    /*
+     * SAFETY CHECK
+     *
+     * This is NOT a recording-duration limit.
+     *
+     * It only checks whether the sensor is
+     * actually sending data.
+     *
+     * If zero samples arrive within 5 seconds,
+     * recording is stopped.
+     */
+
+    setTimeout(() => {
+
+        if (
+            recording &&
+            samples.length === 0
+        ) {
+
+            recording = false;
+
+            setStatus(
+                '❌ No sensor data received for 5 seconds. Check the sensor connection and serial output.'
+            );
+
+            document.getElementById(
+                'startBtn'
+            ).disabled = false;
+
+            document.getElementById(
+                'stopBtn'
+            ).disabled = true;
+
+            cancelAnimationFrame(
+                animationId
+            );
+        }
+
+    }, 5000);
+}
+
+
+/* =========================================================
+   LIVE DRAW LOOP
+   ========================================================= */
+
+function drawLoop() {
+
+    if (!recording) {
+        return;
+    }
+
+    draw();
+
+    animationId =
+        requestAnimationFrame(drawLoop);
+}
+
+
+/* =========================================================
+   STOP RECORDING
+   ========================================================= */
+
+async function stopRecording() {
+
+    if (!recording) {
+        return;
+    }
+
+    recording = false;
+
+    cancelAnimationFrame(
+        animationId
+    );
+
+    document.getElementById(
+        'stopBtn'
+    ).disabled = true;
+
+
+    /*
+     * Do not save an empty recording.
+     */
+
+    if (samples.length === 0) {
+
+        setStatus(
+            '❌ Recording stopped because no sensor samples were received. Nothing was saved.'
+        );
+
+        document.getElementById(
+            'startBtn'
+        ).disabled = false;
+
+        return;
+    }
+
+
+    setStatus(
+        '🟡 Saving and processing sensor EGG signal...'
+    );
+
+
+    try {
+
+        const response =
+            await fetch(
+                saveRecordingUrl,
+                {
+                    method: 'POST',
+
+                    headers: {
+                        'Content-Type':
+                            'application/json'
+                    },
+
+                    body: JSON.stringify({
+                        patient_id:
+                            patientId,
+
+                        samples:
+                            samples
+                    })
+                }
+            );
+
+
+        const data =
+            await response.json();
+
+
+        if (
+            !response.ok ||
+            !data.ok
+        ) {
+
+            throw new Error(
+                data.error ||
+                'Unable to save recording'
+            );
+        }
+
+
+        /*
+         * Redirect to results page
+         */
+
+        window.location =
+            resultsUrl + '?patient_id='
+            +
+            encodeURIComponent(
+                patientId
+            )
+            +
+            '&raw_file='
+            +
+            encodeURIComponent(
+                data.raw_file
+            )
+            +
+            '&processed_file='
+            +
+            encodeURIComponent(
+                data.processed_file
+            )
+            +
+            '&plot_file='
+            +
+            encodeURIComponent(
+                data.plot_file
+            );
+
+    } catch (err) {
+
+        setStatus(
+            '❌ ' + err.message
+        );
+
+        document.getElementById(
+            'startBtn'
+        ).disabled = false;
+    }
+}
+
+
+/* =========================================================
+   CLOSE SERIAL CONNECTION
+   ========================================================= */
+
+window.addEventListener(
+    'beforeunload',
+    async () => {
+
+        keepReading = false;
+
+        try {
+
+            if (reader) {
+                await reader.cancel();
+            }
+
+        } catch (e) {}
+
+
+        try {
+
+            if (port) {
+                await port.close();
+            }
+
+        } catch (e) {}
+    }
+);
+
+</script>
+
+</body>
+</html>

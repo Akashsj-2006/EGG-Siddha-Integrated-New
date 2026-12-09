@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Feature Extraction Results</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<link rel="stylesheet"
+href="{{ url_for('static', filename='dashboard.css') }}">
+
+</head>
+
+<body>
+
+<header>
+
+<div class="logo">
+
+🏥 EGG Monitoring System
+
+</div>
+
+<div>
+
+Feature Extraction Results
+
+</div>
+
+</header>
+
+<div class="container">
+
+<div class="summary-card">
+
+<h1>
+
+✅ Feature Extraction Completed
+
+</h1>
+
+<p>
+
+The selected EGG signal has been analyzed successfully.
+
+All generated reports are available below.
+
+</p>
+
+<div class="feature-grid">
+
+{% for file in files if file %}
+
+
+<div class="feature-card">
+
+{% if file.endswith(".csv") %}
+
+<div class="feature-icon">📄</div>
+
+{% elif file.endswith(".png") %}
+
+<div class="feature-icon">📈</div>
+
+{% else %}
+
+<div class="feature-icon">📁</div>
+
+{% endif %}
+
+{% if "features" in file %}
+
+<h3>📄 Feature CSV</h3>
+
+{% elif "Processed" in file %}
+
+<h3>📈 Processed Signal</h3>
+
+{% elif "FFT" in file %}
+
+<h3>📈 FFT Spectrum</h3>
+
+{% elif "PSD" in file %}
+
+<h3>📈 Power Spectral Density</h3>
+
+{% elif "Histogram" in file %}
+
+<h3>📊 Histogram</h3>
+
+{% else %}
+
+<h3>{{ file }}</h3>
+
+{% endif %}
+
+
+<a href="{{ url_for('feature_files', filename=file) }}" target="_blank">
+
+<button class="download-btn">
+
+Open
+
+</button>
+
+</a>
+
+</div>
+
+{% endfor %}
+
+</div>
+
+<br><br>
+
+<a href="{{ url_for('extract') }}">
+
+<button class="feature-btn">
+
+🔄 Extract Another File
+
+</button>
+
+</a>
+
+&nbsp;&nbsp;
+
+<a href="{{ url_for('home') }}">
+
+<button class="home-btn">
+
+🏠 Home
+
+</button>
+
+</a>
+
+</div>
+
+</div>
+
+</body>
+
+</html>

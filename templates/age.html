@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Patient Age</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<link rel="stylesheet"
+href="{{ url_for('static', filename='dashboard.css') }}">
+
+</head>
+
+<body>
+
+<header>
+
+<div class="logo">
+
+🏥 EGG Monitoring System
+
+</div>
+
+<div>
+
+Patient Registration
+
+</div>
+
+</header>
+
+<div class="container">
+
+<div class="form-card">
+
+<div class="step">
+
+STEP 3 OF 4
+
+</div>
+
+<h1>
+
+Patient Age
+
+</h1>
+
+<p>
+
+Enter the patient's age in years.
+
+</p>
+
+<form action="{{ url_for('food') }}" method="POST">
+
+<input
+type="hidden"
+name="name"
+value="{{ name }}">
+
+<input
+type="hidden"
+name="gender"
+value="{{ gender }}">
+
+<div class="input-group">
+
+<label>
+
+Age (Years)
+
+</label>
+
+<input
+
+type="number"
+
+name="age"
+
+min="1"
+
+max="120"
+
+placeholder="Enter Age"
+
+required>
+
+</div>
+
+<br><br>
+
+<button class="next-btn">
+
+Continue →
+
+</button>
+
+</form>
+
+</div>
+
+</div>
+
+</body>
+
+</html>

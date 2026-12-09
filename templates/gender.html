@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Gender Selection</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<link rel="stylesheet"
+href="{{ url_for('static', filename='dashboard.css') }}">
+
+</head>
+
+<body>
+
+<header>
+
+<div class="logo">
+
+🏥 EGG Monitoring System
+
+</div>
+
+<div>
+
+Patient Registration
+
+</div>
+
+</header>
+
+<div class="container">
+
+<div class="form-card">
+
+<div class="step">
+
+STEP 2 OF 4
+
+</div>
+
+<h1>
+
+Select Patient Gender
+
+</h1>
+
+<p>
+
+Choose the patient's gender.
+
+</p>
+
+<form action="{{ url_for('age') }}" method="POST">
+
+<input
+type="hidden"
+name="name"
+value="{{ name }}">
+
+<div class="gender-grid">
+
+<label class="gender-card">
+
+<input
+type="radio"
+name="gender"
+value="Male"
+required>
+
+<div class="gender-content">
+
+<div class="gender-icon">
+
+👨
+
+</div>
+
+<h3>
+
+Male
+
+</h3>
+
+</div>
+
+</label>
+
+<label class="gender-card">
+
+<input
+type="radio"
+name="gender"
+value="Female">
+
+<div class="gender-content">
+
+<div class="gender-icon">
+
+👩
+
+</div>
+
+<h3>
+
+Female
+
+</h3>
+
+</div>
+
+</label>
+
+<label class="gender-card">
+
+<input
+type="radio"
+name="gender"
+value="Other">
+
+<div class="gender-content">
+
+<div class="gender-icon">
+
+⚧
+
+</div>
+
+<h3>
+
+Other
+
+</h3>
+
+</div>
+
+</label>
+
+</div>
+
+<br>
+
+<button
+class="next-btn">
+
+Continue →
+
+</button>
+
+</form>
+
+</div>
+
+</div>
+
+</body>
+
+</html>

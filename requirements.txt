@@ -1,0 +1,21 @@
+# EGG Flask application
+Flask==3.1.2
+Werkzeug==3.1.3
+numpy==1.26.4
+pandas==2.2.3
+scipy==1.14.1
+matplotlib==3.9.2
+
+# Unified ASGI server and Siddha application
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+python-multipart==0.0.20
+scikit-learn==1.6.1
+scikit-image==0.25.0
+joblib==1.4.2
+Pillow==11.1.0
+opencv-python-headless==4.10.0.84
+rembg==2.0.62
+onnxruntime==1.20.1
+PyWavelets==1.8.0
+reportlab>=4.0

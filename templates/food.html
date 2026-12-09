@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Food Type</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<link rel="stylesheet"
+href="{{ url_for('static', filename='dashboard.css') }}">
+
+</head>
+
+<body>
+
+<header>
+
+<div class="logo">
+
+🏥 EGG Monitoring System
+
+</div>
+
+<div>
+
+Patient Registration
+
+</div>
+
+</header>
+
+<div class="container">
+
+<div class="form-card">
+
+<div class="step">
+
+STEP 4 OF 4
+
+</div>
+
+<h1>
+
+Diet Information
+
+</h1>
+
+<p>
+
+Select the patient's dietary preference.
+
+</p>
+
+<form action="{{ url_for('start') }}" method="POST">
+
+<input
+type="hidden"
+name="name"
+value="{{ name }}">
+
+<input
+type="hidden"
+name="gender"
+value="{{ gender }}">
+
+<input
+type="hidden"
+name="age"
+value="{{ age }}">
+
+<div class="food-grid">
+
+<label class="food-card">
+
+<input
+type="radio"
+name="food"
+value="Vegetarian"
+required>
+
+<div class="food-content">
+
+<div class="food-icon">
+
+🥗
+
+</div>
+
+<h3>
+
+Vegetarian
+
+</h3>
+
+<p>
+
+Plant Based Diet
+
+</p>
+
+</div>
+
+</label>
+
+<label class="food-card">
+
+<input
+type="radio"
+name="food"
+value="Non-Vegetarian">
+
+<div class="food-content">
+
+<div class="food-icon">
+
+🍗
+
+</div>
+
+<h3>
+
+Non-Vegetarian
+
+</h3>
+
+<p>
+
+Mixed Diet
+
+</p>
+
+</div>
+
+</label>
+
+<label class="food-card">
+
+<input
+type="radio"
+name="food"
+value="Vegan">
+
+<div class="food-content">
+
+<div class="food-icon">
+
+🥬
+
+</div>
+
+<h3>
+
+Vegan
+
+</h3>
+
+<p>
+
+No Animal Products
+
+</p>
+
+</div>
+
+</label>
+
+</div>
+
+<br><br>
+
+<button class="next-btn">
+
+Finish →
+
+</button>
+
+</form>
+
+</div>
+
+</div>
+
+</body>
+
+</html>

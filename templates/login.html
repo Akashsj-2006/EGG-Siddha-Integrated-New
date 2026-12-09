@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Patient Registration</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<link rel="stylesheet"
+href="{{url_for('static',filename='dashboard.css')}}">
+
+</head>
+
+<body>
+
+<header>
+
+<div class="logo">
+
+🏥 EGG Monitoring System
+
+</div>
+
+<div>
+
+Patient Registration
+
+</div>
+
+</header>
+
+<div class="container">
+
+<div class="form-card">
+
+<div class="step">
+
+STEP 1 OF 4
+
+</div>
+
+<h1>
+
+Patient Information
+
+</h1>
+
+<p>
+
+Please enter the patient's name to begin the EGG recording session.
+
+</p>
+
+<form action="{{ url_for('gender') }}" method="POST">
+
+<div class="input-group">
+
+<label>
+
+Patient Name
+
+</label>
+
+<input
+
+type="text"
+
+name="name"
+
+placeholder="Enter Patient Name"
+
+required>
+
+</div>
+
+<br>
+
+<button class="next-btn">
+
+Continue →
+
+</button>
+
+</form>
+
+</div>
+
+</div>
+
+</body>
+
+</html>

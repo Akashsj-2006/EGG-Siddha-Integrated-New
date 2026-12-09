@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f0e8">
+    <title>Forearm-Based Prakriti Classification</title>
+    <link rel="stylesheet" href="/prakriti/static/styles.css">
+</head>
+<body>
+<div class="shell">
+
+    <div class="system-state hidden" aria-live="polite"><i id="dot"></i><span id="status">Checking system…</span></div>
+
+    <nav class="top-nav" aria-label="Main navigation">
+        <button type="button" class="nav-tab active" data-view="dashboardView">HOME</button>
+        <button type="button" class="nav-tab" data-view="analysisView">DATA ACQUISITION</button>
+        <button type="button" class="nav-tab" data-view="singleTestView">SINGLE IMAGE TEST</button>
+        <button type="button" class="nav-tab" data-view="patientsView">MANAGE PATIENTS</button>
+        <button type="button" class="nav-download hidden" id="headerDownload">DOWNLOAD REPORT <span>↓</span></button>
+    </nav>
+
+    <main>
+        <section id="dashboardView" class="app-view home-view">
+            <section class="home-hero">
+                <h2>Forearm-Based Prakriti<br><em>Classification</em></h2>
+                <div class="home-actions"><button type="button" class="primary" data-view="analysisView">Begin Assessment <span>↗</span></button><button type="button" class="home-secondary" data-view="patientsView">Manage patient records</button></div>
+            </section>
+            <section class="home-content-space" aria-label="Additional project information"><span>PROJECT OVERVIEW</span><p>Space reserved for additional project content.</p></section>
+            <div class="home-hidden-data hidden"><span id="dashboardPatient"></span><span id="dashboardDate"></span><span id="dashboardStatus"></span><span id="dashboardDominant"></span><span id="dashboardProbabilities"></span><button id="downloadReport" type="button" disabled></button></div>
+        </section>
+
+        <section id="patientsView" class="app-view hidden">
+        <div class="page-heading"><h2>Manage Patients</h2><p>Register, review, select or remove patient records and view assessment history.</p></div>
+        <!-- Local patient management -->
+        <section class="management-grid" aria-label="Local patient management">
+            <article class="panel subject-panel local-subject-panel">
+                <div class="panel-heading compact-heading">
+                    <div><h2>PATIENT REGISTRATION</h2><p>Register a new patient or select an existing patient before image acquisition.</p></div>
+                    <span class="pill" id="subjectCount">0 patients</span>
+                </div>
+                <form id="subjectForm" class="subject-form">
+                    <label>Patient Name<input id="patientName" name="name" type="text" placeholder="Enter full name" maxlength="120" required></label>
+                    <label>Age<input id="patientAge" name="age" type="number" min="1" max="120" placeholder="Age" required></label>
+                    <button class="primary register-button" type="submit" id="registerSubject">Register Patient <span>＋</span></button>
+                </form>
+                <div class="active-subject hidden" id="activeSubject">
+                    <div><small>ACTIVE PATIENT</small><b id="activePatientName">—</b><span id="activePatientMeta">—</span></div>
+                    <div class="patient-id" id="activePatientId">—</div>
+                </div>
+                <div class="subject-table-wrap">
+                    <div class="table-title"><b>REGISTERED PATIENTS</b><button type="button" class="text-button" id="refreshSubjects">Refresh list</button></div>
+                    <div id="subjectList" class="subject-list"><p class="empty-note">No patients registered yet.</p></div><div id="patientHistory" class="patient-history hidden"></div>
+                </div>
+                <p class="local-record-note">Patient records are stored locally on the Raspberry Pi.</p>
+            </article>
+        </section>
+
+        <section class="panel export-panel" aria-label="Patient data export">
+            <div class="panel-heading compact-heading"><div><h2>DOWNLOAD ASSESSMENT</h2><p>Download the original three-view training images stored on the Raspberry Pi. Each patient and acquisition session is kept separately.</p></div></div>
+            <div class="transfer-grid"><div class="transfer-option"><h3>Training Dataset</h3><p>All patients, all acquisition sessions, three original images per complete session. No background removal.</p><button type="button" class="secondary" id="downloadOriginals">Download training dataset ZIP</button></div><div class="transfer-option"><h3>Selected Patient Dataset</h3><p>Download all saved acquisition sessions for the selected patient.</p><button type="button" class="secondary" id="downloadComplete">Download selected patient ZIP</button></div></div>
+        </section>
+
+        </section>
+
+        <section id="analysisView" class="app-view hidden">
+    
+        <section class="panel workflow-patient-panel" id="workflowPatientPanel">
+            <div class="workflow-choice" id="workflowChoice">
+                <div class="workflow-choice-actions">
+                    <button type="button" class="workflow-choice-card" id="chooseExistingOption">
+                        <span class="choice-icon">01</span>
+                        <span><b>Choose a registered patient</b><small>Select an Existing Patient</small></span>
+                        <strong>→</strong>
+                    </button>
+                    <button type="button" class="workflow-choice-card" id="chooseNewOption">
+                        <span class="choice-icon">02</span>
+                        <span><b>Register a New Patient</b><small>Enter a New Patient details </small></span>
+                        <strong>→</strong>
+                    </button>
+                </div>
+            </div>
+            <div class="workflow-patient-select hidden" id="workflowExistingPanel">
+                <label for="workflowPatientSelect">Choose a Registered Patient</label>
+                <select id="workflowPatientSelect"><option value="">Choose a Registered Patient</option></select>
+                <div class="workflow-form-actions">
+                    <button type="button" class="secondary" id="workflowSelectPatient">Continue with Selected Patient</button>
+                    <button type="button" class="secondary" id="workflowBackExisting">← Back</button>
+                </div>
+            </div>
+            <div class="workflow-register hidden" id="workflowNewPanel">
+                <b>Register a New Patient</b>
+                <form id="workflowRegisterForm">
+                    <label>Patient Name<input id="workflowPatientName" type="text" placeholder="Enter patient name" maxlength="120" required></label>
+                    <label>Age<input id="workflowPatientAge" type="number" min="1" max="120" placeholder="Age" required></label>
+                    <button class="primary" type="submit">Register &amp; Continue</button>
+                </form>
+                <button type="button" class="secondary" id="workflowBackNew">← Back</button>
+            </div>
+            <div class="workflow-active hidden" id="workflowActivePatient"><span>SELECTED PATIENT</span><b id="workflowActiveName">—</b><small id="workflowActiveMeta">—</small><button type="button" class="text-button" id="changeWorkflowPatient">Change Patient</button></div>
+        </section>
+        <!-- Capture guidance -->
+        <section class="hero" aria-labelledby="guide-title">
+            <h2 id="guide-title" class="introTitle">Forearm Capture Guide</h2>
+            <p class="hero-intro">Data acquisition for training: capture and save three original views of the same forearm. No background removal or model prediction is applied in this workflow.</p>
+
+            <div class="guideLayout">
+                <figure class="positionImage">
+                    <img
+                        src="/prakriti/static/positions.png"
+                        alt="Forearm capture positions: palm facing up, palm facing down and side view"
+                    >
+                </figure>
+
+                <div class="captureInstructions">
+                    <div class="instruction">
+                        <span class="instruction-number">01</span>
+                        <div>
+                            <h3>Palmar</h3>
+                            <p>Turn your palm upwards to show the inner forearm.</p>
+                        </div>
+                    </div>
+
+                    <div class="instruction">
+                        <span class="instruction-number">02</span>
+                        <div>
+                            <h3>Dorsal</h3>
+                            <p>Turn your palm downwards to show the outer forearm.</p>
+                        </div>
+                    </div>
+
+                    <div class="instruction">
+                        <span class="instruction-number">03</span>
+                        <div>
+                            <h3>Lateral</h3>
+                            <p>Rotate your forearm sideways and keep your fingers together and extended.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Capture and analysis -->
+        <section class="workspace" aria-label="Image capture and analysis">
+            <article class="panel camera-panel">
+                <div class="capture-context" id="captureContext">
+                    <div><small>ACTIVE PATIENT</small><b id="capturePatient">No Patient Selected</b></div>
+                    <div><small>SESSION</small><b id="captureSession">Not Started</b></div>
+                </div>
+                <label class="view-select-label" for="imageType">Capture Position</label>
+                <select id="imageType" class="view-select">
+                    <option value="palmar">01 · Palmar</option>
+                    <option value="dorsal">02 · Dorsal</option>
+                    <option value="lateral">03 · Lateral</option>
+                </select>
+                <div class="panel-heading">
+                    <div>
+                        <h2>Live Camera Feed</h2>
+                        <p>Position your forearm in the frame, then capture up to three images.</p>
+                    </div>
+                    <span class="live"><i></i> LIVE</span>
+                </div>
+
+                <div class="camera">
+                    <img id="feed" src="/prakriti/api/camera/stream" alt="Raspberry Pi camera preview">
+                    <div class="placeholder" id="placeholder">
+                        <div class="cameraIcon">◎</div>
+                        <b>Waiting for camera</b>
+                        <span>Connect the Raspberry Pi camera to begin.</span>
+                    </div>
+                    <label>● CAMERA PREVIEW</label>
+                </div>
+
+                <div class="zoom-control" aria-label="Camera software zoom controls">
+                    <div class="zoom-heading">
+                        <div>
+                            <b>Camera Zoom</b>
+                            <small>Adjust the live view and captured image</small>
+                        </div>
+                        <output id="zoomValue" for="zoomSlider">1.0×</output>
+                    </div>
+                    <div class="zoom-adjust">
+                        <button type="button" id="zoomOut" class="zoom-step" aria-label="Zoom out">−</button>
+                        <input id="zoomSlider" type="range" min="1" max="3" step="0.1" value="1" aria-label="Software zoom level">
+                        <button type="button" id="zoomIn" class="zoom-step" aria-label="Zoom in">+</button>
+                        <button type="button" id="zoomReset" class="zoom-reset">Reset</button>
+                    </div>
+                    <div class="zoom-range"><span>1.0×</span><span>3.0×</span></div>
+                    <p id="zoomNote" class="zoom-note">Software zoom · 1.0× is the original camera view.</p>
+                </div>
+
+                <div class="capture-actions">
+                    <button id="capture" class="primary">
+                        <span aria-hidden="true">◎</span>
+                        Capture Photo
+                        <b id="count">0 / 3</b>
+                    </button>
+
+                    <div class="upload-divider"><span>OR UPLOAD AN IMAGE</span></div>
+
+                    <label class="upload" for="file">
+                        <span class="uploadIcon" aria-hidden="true">↑</span>
+                        <span>
+                            <b>Choose Image</b>
+                            <small>JPG, PNG, WEBP or BMP · up to 15 MB</small>
+                        </span>
+                        <strong aria-hidden="true">↗</strong>
+                    </label>
+                    <input id="file" type="file" accept="image/jpeg,image/png,image/webp,image/bmp" hidden>
+                    <button id="saveTrainingSessionButton" type="button" class="primary" disabled>Save training session</button>
+                    <button id="newTrainingSession" type="button" class="secondary hidden">＋ Start another acquisition session</button>
+                    <p class="cameraNote" id="cameraNote">Camera initializes when the preview starts.</p>
+                </div>
+            </article>
+
+
+        </section>
+
+
+        <!-- Processing workflow -->
+        <section class="workflow-section" aria-labelledby="workflow-title">
+            <div class="workflow-heading">
+        
+                <h2 id="workflow-title">Processing Workflow</h2>
+                <p>Capture the three original views and save them as a training-data session on the Raspberry Pi.</p>
+            </div>
+
+            <div class="workflow">
+                <article class="workflow-step">
+                    <span class="workflow-number">01</span>
+                    <div class="workflow-icon" aria-hidden="true">◌</div>
+                    <h3>Original Image Capture</h3>
+                </article>
+
+                <span class="workflow-connector" aria-hidden="true"></span>
+
+                <article class="workflow-step">
+                    <span class="workflow-number">02</span>
+                    <div class="workflow-icon" aria-hidden="true">⌗</div>
+                    <h3>Patient Session Storage</h3>
+                </article>
+
+                <span class="workflow-connector" aria-hidden="true"></span>
+
+                <article class="workflow-step">
+                    <span class="workflow-number">03</span>
+                    <div class="workflow-icon" aria-hidden="true">✧</div>
+                    <h3>Dataset Export</h3>
+                </article>
+            </div>
+        </section>
+        </section><!-- /analysisView -->
+
+        <section id="singleTestView" class="app-view hidden">
+            <div class="page-heading">
+                <span class="section-kicker">MODEL VALIDATION</span>
+                <h2>Single-Image Forearm Testing</h2>
+                <p>Select a registered patient, use the live Raspberry Pi camera or upload one forearm image, then generate the complete classification and dietary report.</p>
+            </div>
+            <section class="single-test-layout">
+                <article class="panel single-test-input camera-panel">
+                    <section class="workflow-patient-panel test-patient-panel" id="singleTestPatientPanel">
+                        <div class="workflow-choice" id="singleTestPatientChoice">
+                            <div class="workflow-choice-actions">
+                                <button type="button" class="workflow-choice-card" id="singleTestChooseExisting">
+                                    <span class="choice-icon">01</span><span><b>Choose a registered patient</b><small>Select an existing patient</small></span><strong>→</strong>
+                                </button>
+                                <button type="button" class="workflow-choice-card" id="singleTestChooseNew">
+                                    <span class="choice-icon">02</span><span><b>Register a new patient</b><small>Enter new patient details</small></span><strong>→</strong>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="workflow-patient-select hidden" id="singleTestExistingPanel">
+                            <label for="singleTestPatientSelect">Choose a registered patient</label>
+                            <select id="singleTestPatientSelect"><option value="">Choose a registered patient</option></select>
+                            <div class="workflow-form-actions"><button type="button" class="secondary" id="singleTestSelectPatient">Continue with selected patient</button><button type="button" class="secondary" id="singleTestBackExisting">← Back</button></div>
+                        </div>
+                        <div class="workflow-register hidden" id="singleTestNewPanel">
+                            <b>Register a new patient</b>
+                            <form id="singleTestRegisterForm">
+                                <label>Patient Name<input id="singleTestPatientName" type="text" placeholder="Enter patient name" maxlength="120" required></label>
+                                <label>Age<input id="singleTestPatientAge" type="number" min="1" max="120" placeholder="Age" required></label>
+                                <button class="primary" type="submit">Register &amp; Continue</button>
+                            </form>
+                            <button type="button" class="secondary" id="singleTestBackNew">← Back</button>
+                        </div>
+                        <div class="workflow-active hidden" id="singleTestActivePatient"><span>SELECTED PATIENT</span><b id="singleTestActiveName">—</b><small id="singleTestActiveMeta">—</small><button type="button" class="text-button" id="singleTestChangePatient">Change Patient</button></div>
+                    </section>
+                    <div class="panel-heading">
+                        <div><h2>Acquire Test Image</h2><p>Keep the complete forearm visible against a plain, contrasting background.</p></div>
+                        <span class="pill">ONE IMAGE</span>
+                    </div>
+                    <div class="camera single-test-camera">
+                        <img id="singleTestFeed" src="/prakriti/api/camera/stream" alt="Live Raspberry Pi camera preview">
+                        <div class="placeholder" id="singleTestPlaceholder"><div class="cameraIcon">◎</div><b>Waiting for camera</b><span>Connect the Raspberry Pi camera to begin.</span></div>
+                        <label>● CAMERA PREVIEW</label>
+                    </div>
+                    <div class="zoom-control test-zoom-controls" aria-label="Camera software zoom controls">
+                        <div class="zoom-heading"><div><b>Camera Zoom</b><small>Adjust the live view and captured image</small></div><output id="testZoomValue">1.0×</output></div>
+                        <div class="zoom-adjust"><button type="button" id="testZoomOut" class="zoom-step" aria-label="Zoom out">−</button><input id="testZoomSlider" type="range" min="1" max="3" step="0.1" value="1"><button type="button" id="testZoomIn" class="zoom-step" aria-label="Zoom in">+</button><button type="button" id="testZoomReset" class="zoom-reset">Reset</button></div>
+                        <div class="zoom-range"><span>1.0×</span><span>3.0×</span></div>
+                        <p id="testZoomNote" class="zoom-note">Software zoom · 1.0× is the original camera view.</p>
+                    </div>
+                    <div class="single-test-actions capture-actions">
+                        <button type="button" class="primary" id="singleTestCapture"><span aria-hidden="true">◎</span> Capture &amp; Test</button>
+                        <div class="upload-divider"><span>OR UPLOAD AN IMAGE</span></div>
+                        <label class="upload single-test-upload" for="singleTestFile"><span class="uploadIcon">↑</span><span><b>Upload Forearm Image</b><small>JPG, PNG, WEBP or BMP · up to 15 MB</small></span></label>
+                        <input id="singleTestFile" type="file" accept="image/jpeg,image/png,image/webp,image/bmp" hidden>
+                    </div>
+                    <p class="single-test-note">Testing only: automatic background removal → full forearm crop → V5 feature extraction. Data acquisition images remain original and unprocessed.</p>
+                </article>
+                <article class="panel single-test-results">
+                    <div class="panel-heading"><div><h2>Test Results</h2><p id="singleTestStatus">Waiting for an image.</p></div><span class="pill" id="singleTestBadge">NOT RUN</span></div>
+                    <div id="singleTestResult" class="single-test-result-empty">Choose or register a patient, then capture or upload one forearm image.</div><button type="button" class="primary hidden" id="singleTestReport">Download PDF Report ↓</button>
+                </article>
+            </section>
+        </section>
+
+        <section id="resultsView" class="app-view hidden results-page-view">
+            <div class="page-heading"><span class="section-kicker">ASSESSMENT SUMMARY</span><h2>Prakriti Analysis</h2><p>Combined classification, individual image predictions and dietary guidance.</p></div>
+            <article class="panel results-panel">
+                <div class="panel-heading">
+                    <div>
+                        <h2>Image Processing &amp; Results</h2>
+                    </div>
+                    <span class="pill" id="resultStatus">NOT RUN</span>
+                </div>
+
+                <div id="combined" class="combined hidden">
+                    <div class="combinedHead">
+                        <small>COMBINED RESULT</small>
+                        <span id="combinedSub"></span>
+                    </div>
+                    <div id="doshas" class="doshas"></div>
+                </div>
+
+                <div id="slots" class="slots" aria-live="polite"></div>
+
+                <button id="backToCapture" class="secondary hidden" type="button">Back to capture</button>
+                <div class="result-actions">
+                    <button id="analyse" class="primary" disabled>
+                        <span aria-hidden="true">✦</span>
+                        <em id="analyseLabel">Save training session</em>
+                        <b aria-hidden="true">↗</b>
+                    </button>
+                    <button class="secondary hidden" id="clear">↺ &nbsp; Clear all images</button>
+                </div>
+                <div class="results-download hidden" id="resultsDownload"><p>Assessment complete. Your dominant Prakriti and dietary guidance are shown above.</p><button type="button" class="primary" id="resultsDownloadButton">Download assessment report ↓</button></div>
+            </article>
+        </section>
+    </main>
+
+    <footer>
+        <span>Prakriti Classification System</span>
+    </footer>
+</div>
+
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+<script src="/prakriti/static/app.js"></script>
+</body>
+</html>
